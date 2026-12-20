@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#10b981">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>プログラムタイマー</title>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"プログラムタイマー","short_name":"タイマー","start_url":".","display":"standalone","background_color":"#0f172a","theme_color":"#10b981"}'>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --card-sub: #f9fafb;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #10b981;
+      --accent-text: #ffffff;
+      --rest: #3b82f6;
+      --danger: #ef4444;
+      --border: #e5e7eb;
+      --btn-sec: #e5e7eb;
+      --btn-sec-text: #111827;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-sub: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-text: #052e16;
+      --rest: #60a5fa;
+      --danger: #ef4444;
+      --border: #334155;
+      --btn-sec: #334155;
+      --btn-sec-text: #f8fafc;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      [data-theme="system"] {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --card-sub: #0f172a;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #10b981;
+        --accent-text: #052e16;
+        --rest: #60a5fa;
+        --danger: #ef4444;
+        --border: #334155;
+        --btn-sec: #334155;
+        --btn-sec-text: #f8fafc;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    body.is-fullscreen,
+    body.drawer-open {
+      overflow: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 2px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    header h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background-color: var(--card);
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .timer-display {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .main-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      min-height: 1.5rem;
+    }
+
+    .sub-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-height: 1.8rem;
+    }
+
+    .sub-title.is-rest { color: var(--rest); }
+
+    .time-text {
+      font-size: 4.5rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      margin: 6px 0;
+    }
+
+    .meta-info {
+      font-size: 0.95rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: var(--btn-sec);
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    .progress-fill.is-rest { background: var(--rest); }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .btn-primary { background-color: var(--accent); color: var(--accent-text); }
+    .btn-secondary { background-color: var(--btn-sec); color: var(--btn-sec-text); }
+    .btn-danger { background-color: var(--danger); color: #ffffff; }
+    .btn-small { padding: 8px 12px; font-size: 0.85rem; border-radius: 10px; }
+
+    .btn-fullscreen-enter {
+      width: 100%;
+      margin-top: 4px;
+      background: var(--card-sub);
+      color: var(--text);
+      border: 1px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+    }
+
+    .btn-fullscreen-enter.visible { display: flex; }
+
+    .fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      z-index: 900;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      gap: 14px;
+    }
+
+    .fullscreen-overlay.open { display: flex; }
+
+    .fs-exit-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      z-index: 910;
+    }
+
+    .fs-content {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .fs-main-title { font-size: clamp(1.2rem, 3.5vw, 2rem); font-weight: 800; color: var(--muted); }
+    .fs-sub-title { font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 800; color: var(--accent); }
+    .fs-sub-title.is-rest { color: var(--rest); }
+
+    .fs-time-text {
+      font-size: clamp(5rem, 24vw, 13rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .fs-meta {
+      font-size: clamp(1.1rem, 3.5vw, 1.8rem);
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      gap: 24px;
+    }
+
+    .fs-progress-bar {
+      width: 100%;
+      max-width: 680px;
+      height: 16px;
+      background: var(--btn-sec);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .fs-controls {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+      max-width: 420px;
+      margin-top: 12px;
+    }
+
+    .fs-controls button { flex: 1; padding: 18px 20px; font-size: 1.15rem; }
+
+    @media (orientation: landscape) {
+      .fullscreen-overlay { padding: 16px 32px; }
+      .fs-content { gap: 8px; }
+      .fs-main-title { font-size: clamp(1rem, 3vh, 1.6rem); }
+      .fs-sub-title { font-size: clamp(1.6rem, 4.5vh, 2.8rem); }
+      .fs-time-text { font-size: clamp(4.5rem, 36vh, 13rem); }
+      .fs-meta { font-size: clamp(1rem, 3.5vh, 1.4rem); }
+      .fs-progress-bar { height: 12px; max-width: 80vw; }
+      .fs-controls { margin-top: 4px; }
+      .fs-controls button { padding: 12px 18px; font-size: 1rem; }
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 950;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: min(86vw, 360px);
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+      z-index: 960;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-header h2 { font-size: 1.1rem; font-weight: 800; }
+
+    .drawer-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .preset-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .preset-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+    }
+    .preset-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+    .preset-checkbox { width: 18px; height: 18px; accent-color: var(--danger); flex-shrink: 0; display: none; }
+    body.delete-select-mode .preset-checkbox { display: block; }
+
+    .preset-item-info { min-width: 0; flex: 1; }
+    .preset-item-name { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preset-item-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .delete-bar { display: none; gap: 8px; }
+    body.delete-select-mode .delete-bar { display: flex; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .section-title { font-size: 0.88rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    input[type="text"], input[type="number"] {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      min-width: 0;
+    }
+    input[type="range"] { flex: 1; accent-color: var(--accent); }
+    input:disabled { opacity: 0.45; }
+
+    .sets-setting {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .number-input-group { display: flex; align-items: center; gap: 6px; }
+    .number-input-group input { width: 56px; text-align: center; font-weight: 700; padding: 7px 4px; }
+
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; gap: 8px; }
+    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+
+    .step-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-item {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .step-item.active-step { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
+    .step-name-input { flex: 1; background: var(--card); }
+
+    .time-inputs { display: flex; align-items: center; gap: 5px; font-size: 0.88rem; color: var(--muted); }
+    .time-inputs input { width: 50px; text-align: center; background: var(--card); padding: 6px 4px; color: var(--text); }
+
+    .btn-add {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--btn-sec);
+      color: var(--btn-sec-text);
+      border: 1px dashed var(--muted);
+    }
+
+    .theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .theme-btn {
+      background: var(--card-sub);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 6px;
+      font-size: 0.82rem;
+      border-radius: 10px;
+    }
+    .theme-btn.selected { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .hint-text { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+  </style>
+</head>
+<body data-theme="system">
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <button type="button" id="openDrawerBtn" class="icon-btn" aria-label="プリセット一覧">☰</button>
+        <h1>プログラムタイマー</h1>
+      </div>
+      <button type="button" id="openSettingsBtn" class="icon-btn" aria-label="設定">⚙</button>
+    </header>
+
+    <div class="card timer-display">
+      <div id="mainTitleDisplay" class="main-title">新規プリセット</div>
+      <div id="subTitleDisplay" class="sub-title">準備OK</div>
+      <div id="timeDisplay" class="time-text">00:00</div>
+      <div class="meta-info">
+        <span id="setCounterDisplay">セット: 1 / 3</span>
+        <span id="stepCounterDisplay">種目: 1 / 2</span>
+      </div>
+      <div class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="startPauseBtn" class="btn-primary">スタート</button>
+        <button type="button" id="resetBtn" class="btn-secondary">リセット</button>
+      </div>
+
+      <button type="button" id="enterFullscreenBtn" class="btn-fullscreen-enter">⛶ 全画面表示</button>
+    </div>
+
+    <div class="card">
+      <div class="sets-setting">
+        <div class="row-between">
+          <strong>繰り返しセット数</strong>
+          <div class="number-input-group">
+            <button type="button" class="btn-secondary btn-small" id="decSets">-</button>
+            <input type="number" id="totalSetsInput" min="1" max="99" value="3">
+            <button type="button" class="btn-secondary btn-small" id="incSets">+</button>
+          </div>
+        </div>
+        <label class="toggle-row">
+          <span>止めるまでループ（∞）</span>
+          <input type="checkbox" id="infiniteLoopToggle">
+        </label>
+      </div>
+
+      <div id="stepList" class="step-list"></div>
+      <button type="button" id="addStepBtn" class="btn-add">＋ 種目・休憩を追加</button>
+    </div>
+  </div>
+
+  <!-- プリセット Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="presetDrawer" class="drawer" aria-label="プリセット一覧">
+    <div class="drawer-header">
+      <h2>プリセット一覧</h2>
+      <button type="button" id="closeDrawerBtn" class="btn-secondary btn-small">閉じる</button>
+    </div>
+
+    <div class="drawer-toolbar">
+      <button type="button" id="newPresetDraftBtn" class="btn-secondary btn-small">＋ 新規作成</button>
+      <button type="button" id="toggleDeleteSelectBtn" class="btn-secondary btn-small">削除選択</button>
+    </div>
+
+    <div id="deleteBar" class="delete-bar">
+      <button type="button" id="confirmDeleteBtn" class="btn-danger btn-small" style="flex:1;">選択を削除</button>
+      <button type="button" id="cancelDeleteBtn" class="btn-secondary btn-small">キャンセル</button>
+    </div>
+
+    <div id="presetList" class="preset-list"></div>
+
+    <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 8px;">
+      <div class="section-title">現在の内容を保存</div>
+      <input type="text" id="presetNameInput" placeholder="プリセット名（例：上半身の日）">
+      <div class="row">
+        <button type="button" id="saveNewPresetBtn" class="btn-primary btn-small" style="flex:1;">新規保存</button>
+        <button type="button" id="updatePresetBtn" class="btn-secondary btn-small" style="flex:1;">上書き</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="row-between">
+        <h2>設定</h2>
+        <button type="button" id="closeSettingsBtn" class="btn-secondary btn-small">閉じる</button>
+      </div>
+
+      <div>
+        <div class="section-title">テーマ</div>
+        <div class="theme-options">
+          <button type="button" class="theme-btn" data-theme-value="system">スマホに合わせる</button>
+          <button type="button" class="theme-btn" data-theme-value="light">ライト</button>
+          <button type="button" class="theme-btn" data-theme-value="dark">ダーク</button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="section-title">通知・サウンド</div>
+        <label class="toggle-row">
+          <span>電子音（全体）</span>
+          <input type="checkbox" id="soundToggle" checked>
+        </label>
+        <div class="row" style="gap:10px;">
+          <span style="font-size:0.9rem; white-space:nowrap;">電子音ゲイン</span>
+          <input type="range" id="beepVolumeSlider" min="0" max="100" value="70">
+          <span id="beepVolumeValue" style="font-size:0.85rem; width:38px; text-align:right;">70%</span>
+        </div>
+        <div class="toggle-row">
+          <span>カウントダウン音</span>
+          <div class="number-input-group">
+            <span>残り</span>
+            <input type="number" id="countdownSecInput" min="0" max="60" value="3">
+            <span>秒から</span>
+          </div>
+        </div>
+        <label class="toggle-row">
+          <span>音声案内（読み上げ）</span>
+          <input type="checkbox" id="voiceToggle" checked>
+        </label>
+        <div class="row" style="gap:10px;">
+          <span style="font-size:0.9rem; white-space:nowrap;">音声案内音量</span>
+          <input type="range" id="voiceVolumeSlider" min="0" max="100" value="80">
+          <span id="voiceVolumeValue" style="font-size:0.85rem; width:38px; text-align:right;">80%</span>
+        </div>
+        <label class="toggle-row">
+          <span>バイブレーション</span>
+          <input type="checkbox" id="vibeToggle" checked>
+        </label>
+        <label class="toggle-row">
+          <span>バックグラウンド通知</span>
+          <input type="checkbox" id="bgNotifyToggle">
+        </label>
+        <p class="hint-text">
+          GitHub Pages（HTTPS）で開いた後、Chromeのメニュー（︙）→「ホーム画面に追加」でアプリとして使えます。
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全画面表示オーバーレイ -->
+  <div id="fullscreenOverlay" class="fullscreen-overlay">
+    <button type="button" id="exitFullscreenBtn" class="fs-exit-btn">× 戻る</button>
+    <div class="fs-content">
+      <div id="fsMainTitle" class="fs-main-title">新規プリセット</div>
+      <div id="fsSubTitle" class="fs-sub-title">準備OK</div>
+      <div id="fsTimeDisplay" class="fs-time-text">00:00</div>
+      <div class="fs-meta">
+        <span id="fsSetCounter">セット: 1 / 3</span>
+        <span id="fsStepCounter">種目: 1 / 2</span>
+      </div>
+      <div class="fs-progress-bar">
+        <div id="fsProgressFill" class="progress-fill"></div>
+      </div>
+      <div class="fs-controls">
+        <button type="button" id="fsStartPauseBtn" class="btn-primary">一時停止</button>
+        <button type="button" id="fsResetBtn" class="btn-secondary">リセット</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "program_timer_app_final_v1";
+      const DEFAULT_PRESETS = [
+        {
+          id: "default-1",
+          name: "基本トレーニング",
+          totalSets: 3,
+          infiniteLoop: false,
+          steps: [
+            { name: "筋トレ", min: 1, sec: 0 },
+            { name: "休憩", min: 0, sec: 30 }
+          ]
+        }
+      ];
+
+      function readStorage() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function writeStorage(data) {
+        try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+      }
+
+      function normalizeSteps(steps) {
+        return (steps || []).map(s => ({
+          name: s.name || "種目",
+          min: Math.max(0, parseInt(s.min, 10) || 0),
+          sec: Math.min(59, Math.max(0, parseInt(s.sec, 10) || 0))
+        }));
+      }
+
+      const saved = readStorage() || {};
+      const presets = Array.isArray(saved.presets) && saved.presets.length > 0
+        ? saved.presets.map(p => ({
+            id: p.id,
+            name: p.name,
+            totalSets: p.totalSets || 3,
+            infiniteLoop: !!p.infiniteLoop,
+            steps: normalizeSteps(p.steps)
+          }))
+        : JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+
+      const isDraft = saved.activePresetId === null;
+      const activePreset = isDraft ? null : (presets.find(p => p.id === saved.activePresetId) || presets[0]);
+
+      const state = {
+        theme: saved.theme || "system",
+        sound: saved.sound !== false,
+        beepVolume: Number.isFinite(saved.beepVolume) ? saved.beepVolume : 70,
+        voiceVolume: Number.isFinite(saved.voiceVolume) ? saved.voiceVolume : 80,
+        countdownSec: Number.isFinite(saved.countdownSec) ? saved.countdownSec : 3,
+        voice: saved.voice !== false,
+        vibe: saved.vibe !== false,
+        bgNotify: !!saved.bgNotify,
+        presets,
+        activePresetId: activePreset ? activePreset.id : null,
+        draftName: "",
+        totalSets: activePreset ? (activePreset.totalSets || 3) : 3,
+        infiniteLoop: activePreset ? !!activePreset.infiniteLoop : false,
+        steps: activePreset
+          ? normalizeSteps(activePreset.steps)
+          : [
+              { name: "筋トレ", min: 1, sec: 0 },
+              { name: "休憩", min: 0, sec: 30 }
+            ],
+        deleteSelectMode: false,
+        selectedDeleteIds: new Set(),
+        currentSet: 1,
+        currentStepIndex: 0,
+        remainingSec: 0,
+        stepTotalSec: 0,
+        stepEndTimeMs: null,
+        lastCountdownSecPlayed: null,
+        isRunning: false,
+        hasStarted: false,
+        isFullscreen: false,
+        timerId: null,
+        audioCtx: null,
+        wakeLock: null
+      };
+
+      function persist() {
+        writeStorage({
+          theme: state.theme,
+          sound: state.sound,
+          beepVolume: state.beepVolume,
+          voiceVolume: state.voiceVolume,
+          countdownSec: state.countdownSec,
+          voice: state.voice,
+          vibe: state.vibe,
+          bgNotify: state.bgNotify,
+          activePresetId: state.activePresetId,
+          presets: state.presets
+        });
+      }
+
+      function getCurrentPresetTitle() {
+        if (!state.activePresetId) return "新規プリセット";
+        const cur = state.presets.find(p => p.id === state.activePresetId);
+        return cur ? cur.name : "新規プリセット";
+      }
+
+      // DOM
+      const openDrawerBtn = document.getElementById("openDrawerBtn");
+      const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      const presetDrawer = document.getElementById("presetDrawer");
+      const presetListEl = document.getElementById("presetList");
+      const presetNameInput = document.getElementById("presetNameInput");
+      const newPresetDraftBtn = document.getElementById("newPresetDraftBtn");
+      const toggleDeleteSelectBtn = document.getElementById("toggleDeleteSelectBtn");
+      const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+      const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
+      const saveNewPresetBtn = document.getElementById("saveNewPresetBtn");
+      const updatePresetBtn = document.getElementById("updatePresetBtn");
+
+      const openSettingsBtn = document.getElementById("openSettingsBtn");
+      const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+      const settingsModal = document.getElementById("settingsModal");
+
+      const mainTitleDisplay = document.getElementById("mainTitleDisplay");
+      const subTitleDisplay = document.getElementById("subTitleDisplay");
+      const timeDisplay = document.getElementById("timeDisplay");
+      const setCounterDisplay = document.getElementById("setCounterDisplay");
+      const stepCounterDisplay = document.getElementById("stepCounterDisplay");
+      const progressFill = document.getElementById("progressFill");
+      const startPauseBtn = document.getElementById("startPauseBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const enterFullscreenBtn = document.getElementById("enterFullscreenBtn");
+
+      const fullscreenOverlay = document.getElementById("fullscreenOverlay");
+      const exitFullscreenBtn = document.getElementById("exitFullscreenBtn");
+      const fsMainTitle = document.getElementById("fsMainTitle");
+      const fsSubTitle = document.getElementById("fsSubTitle");
+      const fsTimeDisplay = document.getElementById("fsTimeDisplay");
+      const fsSetCounter = document.getElementById("fsSetCounter");
+      const fsStepCounter = document.getElementById("fsStepCounter");
+      const fsProgressFill = document.getElementById("fsProgressFill");
+      const fsStartPauseBtn = document.getElementById("fsStartPauseBtn");
+      const fsResetBtn = document.getElementById("fsResetBtn");
+
+      const totalSetsInput = document.getElementById("totalSetsInput");
+      const infiniteLoopToggle = document.getElementById("infiniteLoopToggle");
+      const decSetsBtn = document.getElementById("decSets");
+      const incSetsBtn = document.getElementById("incSets");
+      const stepListEl = document.getElementById("stepList");
+
+      const soundToggle = document.getElementById("soundToggle");
+      const beepVolumeSlider = document.getElementById("beepVolumeSlider");
+      const beepVolumeValue = document.getElementById("beepVolumeValue");
+      const voiceVolumeSlider = document.getElementById("voiceVolumeSlider");
+      const voiceVolumeValue = document.getElementById("voiceVolumeValue");
+      const countdownSecInput = document.getElementById("countdownSecInput");
+      const voiceToggle = document.getElementById("voiceToggle");
+      const vibeToggle = document.getElementById("vibeToggle");
+      const bgNotifyToggle = document.getElementById("bgNotifyToggle");
+      const themeBtns = document.querySelectorAll(".theme-btn");
+
+      function setDeleteSelectMode(enabled) {
+        state.deleteSelectMode = enabled;
+        state.selectedDeleteIds.clear();
+        document.body.classList.toggle("delete-select-mode", enabled);
+        toggleDeleteSelectBtn.style.display = enabled ? "none" : "inline-flex";
+        renderPresetList();
+      }
+      toggleDeleteSelectBtn.addEventListener("click", () => setDeleteSelectMode(true));
+      cancelDeleteBtn.addEventListener("click", () => setDeleteSelectMode(false));
+      confirmDeleteBtn.addEventListener("click", () => {
+        if (state.selectedDeleteIds.size === 0) return;
+        const remaining = state.presets.filter(p => !state.selectedDeleteIds.has(p.id));
+        if (remaining.length === 0) {
+          alert("プリセットは最低1つ残す必要があります。");
+          return;
+        }
+        const activeDeleted = state.activePresetId && state.selectedDeleteIds.has(state.activePresetId);
+        state.presets = remaining;
+        setDeleteSelectMode(false);
+        if (activeDeleted) loadPresetById(state.presets[0].id);
+        else { persist(); renderPresetList(); }
+      });
+
+      function openDrawer() {
+        renderPresetList();
+        presetDrawer.classList.add("open");
+        drawerBackdrop.classList.add("open");
+        document.body.classList.add("drawer-open");
+      }
+      function closeDrawer() {
+        setDeleteSelectMode(false);
+        presetDrawer.classList.remove("open");
+        drawerBackdrop.classList.remove("open");
+        document.body.classList.remove("drawer-open");
+      }
+      openDrawerBtn.addEventListener("click", openDrawer);
+      closeDrawerBtn.addEventListener("click", closeDrawer);
+      drawerBackdrop.addEventListener("click", closeDrawer);
+
+      openSettingsBtn.addEventListener("click", () => settingsModal.classList.add("open"));
+      closeSettingsBtn.addEventListener("click", () => settingsModal.classList.remove("open"));
+      settingsModal.addEventListener("click", (e) => {
+        if (e.target === settingsModal) settingsModal.classList.remove("open");
+      });
+
+      function applyTheme(theme) {
+        state.theme = theme;
+        document.body.setAttribute("data-theme", theme);
+        themeBtns.forEach(btn => {
+          btn.classList.toggle("selected", btn.getAttribute("data-theme-value") === theme);
+        });
+        persist();
+      }
+      themeBtns.forEach(btn => {
+        btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-value")));
+      });
+
+      function openFullscreen() {
+        state.isFullscreen = true;
+        fullscreenOverlay.classList.add("open");
+        document.body.classList.add("is-fullscreen");
+        try {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+        } catch (e) {}
+      }
+      function closeFullscreen() {
+        state.isFullscreen = false;
+        fullscreenOverlay.classList.remove("open");
+        document.body.classList.remove("is-fullscreen");
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        } catch (e) {}
+      }
+      enterFullscreenBtn.addEventListener("click", openFullscreen);
+      exitFullscreenBtn.addEventListener("click", closeFullscreen);
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && state.isFullscreen) {
+          state.isFullscreen = false;
+          fullscreenOverlay.classList.remove("open");
+          document.body.classList.remove("is-fullscreen");
+        }
+      });
+
+      soundToggle.checked = state.sound;
+      beepVolumeSlider.value = state.beepVolume;
+      beepVolumeValue.textContent = state.beepVolume + "%";
+      voiceVolumeSlider.value = state.voiceVolume;
+      voiceVolumeValue.textContent = state.voiceVolume + "%";
+      countdownSecInput.value = state.countdownSec;
+      voiceToggle.checked = state.voice;
+      vibeToggle.checked = state.vibe;
+      bgNotifyToggle.checked = state.bgNotify;
+
+      soundToggle.addEventListener("change", (e) => { state.sound = e.target.checked; persist(); });
+      beepVolumeSlider.addEventListener("input", (e) => {
+        state.beepVolume = Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0));
+        beepVolumeValue.textContent = state.beepVolume + "%";
+        persist();
+      });
+      voiceVolumeSlider.addEventListener("input", (e) => {
+        state.voiceVolume = Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0));
+        voiceVolumeValue.textContent = state.voiceVolume + "%";
+        persist();
+      });
+      countdownSecInput.addEventListener("change", (e) => {
+        state.countdownSec = Math.min(60, Math.max(0, parseInt(e.target.value, 10) || 0));
+        e.target.value = state.countdownSec;
+        persist();
+      });
+      voiceToggle.addEventListener("change", (e) => { state.voice = e.target.checked; persist(); });
+      vibeToggle.addEventListener("change", (e) => { state.vibe = e.target.checked; persist(); });
+      bgNotifyToggle.addEventListener("change", async (e) => {
+        const checked = e.target.checked;
+        if (checked && "Notification" in window) {
+          try {
+            const perm = await Notification.requestPermission();
+            if (perm !== "granted") {
+              alert("通知が許可されませんでした。ブラウザの設定から通知を許可してください。");
+              e.target.checked = false;
+              state.bgNotify = false;
+              persist();
+              return;
+            }
+          } catch (err) {}
+        }
+        state.bgNotify = checked;
+        persist();
+      });
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+      }
+
+      function getStepSeconds(step) {
+        return Math.max(1, (parseInt(step.min, 10) || 0) * 60 + (parseInt(step.sec, 10) || 0));
+      }
+
+      function isRestName(name) {
+        return /休|レスト|rest|break/i.test(name);
+      }
+
+      async function requestWakeLock() {
+        try {
+          if ("wakeLock" in navigator && document.visibilityState === "visible") {
+            state.wakeLock = await navigator.wakeLock.request("screen");
+          }
+        } catch (e) {}
+      }
+      function releaseWakeLock() {
+        try {
+          if (state.wakeLock) {
+            state.wakeLock.release().catch(() => {});
+            state.wakeLock = null;
+          }
+        } catch (e) {}
+      }
+
+      function beep(freq, duration, count) {
+        if (!state.sound || state.beepVolume <= 0) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+          const gainLevel = (state.beepVolume / 100) * 0.35;
+          for (let i = 0; i < count; i++) {
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            gain.gain.value = gainLevel;
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+            const start = state.audioCtx.currentTime + i * (duration + 0.08);
+            osc.start(start);
+            osc.stop(start + duration);
+          }
+        } catch (e) {}
+      }
+
+      function speak(text) {
+        if (!state.voice || state.voiceVolume <= 0 || !("speechSynthesis" in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = "ja-JP";
+          utter.rate = 1.1;
+          utter.volume = state.voiceVolume / 100;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      function vibrate(pattern) {
+        if (!state.vibe || !("vibrate" in navigator)) return;
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+
+      function sendPopupNotification(title, body) {
+        if (!state.bgNotify || !("Notification" in window)) return;
+        if (Notification.permission !== "granted") return;
+        try {
+          new Notification(title, {
+            body,
+            tag: "program-timer-alert",
+            renotify: true,
+            silent: !state.sound || state.beepVolume <= 0
+          });
+        } catch (e) {}
+      }
+
+      function renderPresetList() {
+        presetListEl.innerHTML = "";
+        state.presets.forEach(p => {
+          const item = document.createElement("div");
+          item.className = "preset-item" + (p.id === state.activePresetId ? " active" : "");
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.className = "preset-checkbox";
+          cb.checked = state.selectedDeleteIds.has(p.id);
+          cb.addEventListener("change", (e) => {
+            e.stopPropagation();
+            if (e.target.checked) state.selectedDeleteIds.add(p.id);
+            else state.selectedDeleteIds.delete(p.id);
+          });
+
+          const info = document.createElement("div");
+          info.className = "preset-item-info";
+          const nameEl = document.createElement("div");
+          nameEl.className = "preset-item-name";
+          nameEl.textContent = p.name;
+          const metaEl = document.createElement("div");
+          metaEl.className = "preset-item-meta";
+          metaEl.textContent = (p.infiniteLoop ? "∞ループ" : p.totalSets + "セット") + " / " + p.steps.length + "種目";
+          info.appendChild(nameEl);
+          info.appendChild(metaEl);
+
+          item.addEventListener("click", () => {
+            if (state.deleteSelectMode) {
+              cb.checked = !cb.checked;
+              if (cb.checked) state.selectedDeleteIds.add(p.id);
+              else state.selectedDeleteIds.delete(p.id);
+              return;
+            }
+            loadPresetById(p.id);
+            closeDrawer();
+          });
+
+          item.appendChild(cb);
+          item.appendChild(info);
+          presetListEl.appendChild(item);
+        });
+
+        if (state.activePresetId) {
+          const cur = state.presets.find(p => p.id === state.activePresetId);
+          presetNameInput.value = cur ? cur.name : "";
+        } else {
+          presetNameInput.value = state.draftName;
+        }
+        updatePresetBtn.disabled = !state.activePresetId;
+        updatePresetBtn.style.opacity = state.activePresetId ? "1" : "0.4";
+      }
+
+      function loadPresetById(id) {
+        const target = state.presets.find(p => p.id === id);
+        if (!target) return;
+        state.activePresetId = target.id;
+        state.draftName = target.name;
+        state.totalSets = target.totalSets || 3;
+        state.infiniteLoop = !!target.infiniteLoop;
+        state.steps = normalizeSteps(target.steps);
+        persist();
+        renderPresetList();
+        renderSteps();
+        resetTimer();
+      }
+
+      newPresetDraftBtn.addEventListener("click", () => {
+        state.activePresetId = null;
+        state.draftName = "";
+        state.totalSets = 3;
+        state.infiniteLoop = false;
+        state.steps = [
+          { name: "筋トレ", min: 1, sec: 0 },
+          { name: "休憩", min: 0, sec: 30 }
+        ];
+        presetNameInput.value = "";
+        persist();
+        renderPresetList();
+        renderSteps();
+        resetTimer();
+        closeDrawer();
+      });
+
+      presetNameInput.addEventListener("input", (e) => { state.draftName = e.target.value; });
+
+      saveNewPresetBtn.addEventListener("click", () => {
+        const name = presetNameInput.value.trim() || ("プリセット " + (state.presets.length + 1));
+        const newPreset = {
+          id: "preset-" + Date.now(),
+          name,
+          totalSets: state.totalSets,
+          infiniteLoop: state.infiniteLoop,
+          steps: normalizeSteps(state.steps)
+        };
+        state.presets.push(newPreset);
+        state.activePresetId = newPreset.id;
+        state.draftName = name;
+        persist();
+        renderPresetList();
+        updateDisplay();
+      });
+
+      updatePresetBtn.addEventListener("click", () => {
+        if (!state.activePresetId) return;
+        const cur = state.presets.find(p => p.id === state.activePresetId);
+        if (!cur) return;
+        cur.name = presetNameInput.value.trim() || cur.name;
+        cur.totalSets = state.totalSets;
+        cur.infiniteLoop = state.infiniteLoop;
+        cur.steps = normalizeSteps(state.steps);
+        state.draftName = cur.name;
+        persist();
+        renderPresetList();
+        updateDisplay();
+      });
+
+      function updateDisplay() {
+        const step = state.steps[state.currentStepIndex] || { name: "未設定", min: 0, sec: 10 };
+        const rest = isRestName(step.name);
+        const mainTitle = getCurrentPresetTitle();
+        const subTitle = (!state.hasStarted && !state.isRunning && state.currentSet === 1 && state.currentStepIndex === 0 && state.remainingSec === getStepSeconds(step))
+          ? "準備OK"
+          : step.name;
+
+        const formatted = formatTime(state.remainingSec);
+        const setText = state.infiniteLoop
+          ? "セット: " + state.currentSet + " / ∞"
+          : "セット: " + state.currentSet + " / " + state.totalSets;
+        const stepText = "種目: " + (state.currentStepIndex + 1) + " / " + state.steps.length;
+        const pct = state.stepTotalSec > 0
+          ? Math.min(100, Math.max(0, ((state.stepTotalSec - state.remainingSec) / state.stepTotalSec) * 100))
+          : 0;
+
+        mainTitleDisplay.textContent = mainTitle;
+        subTitleDisplay.textContent = subTitle;
+        subTitleDisplay.classList.toggle("is-rest", rest);
+        timeDisplay.textContent = formatted;
+        setCounterDisplay.textContent = setText;
+        stepCounterDisplay.textContent = stepText;
+        progressFill.style.width = pct + "%";
+
+        fsMainTitle.textContent = mainTitle;
+        fsSubTitle.textContent = subTitle;
+        fsSubTitle.classList.toggle("is-rest", rest);
+        fsTimeDisplay.textContent = formatted;
+        fsSetCounter.textContent = setText;
+        fsStepCounter.textContent = stepText;
+        fsProgressFill.style.width = pct + "%";
+
+        enterFullscreenBtn.classList.toggle("visible", state.hasStarted);
+
+        document.querySelectorAll(".step-item").forEach((el, idx) => {
+          el.classList.toggle("active-step", idx === state.currentStepIndex && state.isRunning);
+        });
+      }
+
+      function renderSteps() {
+        totalSetsInput.value = state.totalSets;
+        infiniteLoopToggle.checked = state.infiniteLoop;
+        totalSetsInput.disabled = state.infiniteLoop;
+        decSetsBtn.disabled = state.infiniteLoop;
+        incSetsBtn.disabled = state.infiniteLoop;
+
+        stepListEl.innerHTML = "";
+        state.steps.forEach((step, idx) => {
+          const item = document.createElement("div");
+          item.className = "step-item";
+          if (idx === state.currentStepIndex && state.isRunning) item.classList.add("active-step");
+
+          const top = document.createElement("div");
+          top.className = "row";
+
+          const nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.className = "step-name-input";
+          nameInput.value = step.name;
+          nameInput.placeholder = "セット名（例：腕立て、休憩）";
+          nameInput.addEventListener("input", (e) => {
+            state.steps[idx].name = e.target.value || ("種目" + (idx + 1));
+            if (!state.isRunning && idx === state.currentStepIndex) updateDisplay();
+          });
+
+          const startFromBtn = document.createElement("button");
+          startFromBtn.type = "button";
+          startFromBtn.className = "btn-secondary btn-small";
+          startFromBtn.textContent = "ここから";
+          startFromBtn.addEventListener("click", () => startFromStep(idx));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-danger btn-small";
+          delBtn.textContent = "削除";
+          delBtn.disabled = state.steps.length <= 1;
+          delBtn.style.opacity = state.steps.length <= 1 ? "0.4" : "1";
+          delBtn.addEventListener("click", () => {
+            if (state.steps.length <= 1) return;
+            state.steps.splice(idx, 1);
+            if (!state.isRunning) resetTimer();
+            renderSteps();
+          });
+
+          top.appendChild(nameInput);
+          top.appendChild(startFromBtn);
+          top.appendChild(delBtn);
+
+          const timeInputs = document.createElement("div");
+          timeInputs.className = "time-inputs";
+
+          const minInput = document.createElement("input");
+          minInput.type = "number";
+          minInput.min = "0";
+          minInput.max = "99";
+          minInput.value = step.min;
+          minInput.addEventListener("change", (e) => {
+            state.steps[idx].min = Math.max(0, parseInt(e.target.value, 10) || 0);
+            e.target.value = state.steps[idx].min;
+            if (!state.isRunning) resetTimer();
+          });
+
+          const secInput = document.createElement("input");
+          secInput.type = "number";
+          secInput.min = "0";
+          secInput.max = "59";
+          secInput.value = step.sec;
+          secInput.addEventListener("change", (e) => {
+            state.steps[idx].sec = Math.min(59, Math.max(0, parseInt(e.target.value, 10) || 0));
+            e.target.value = state.steps[idx].sec;
+            if (!state.isRunning) resetTimer();
+          });
+
+          timeInputs.append("時間: ", minInput, "分 ", secInput, "秒");
+          item.appendChild(top);
+          item.appendChild(timeInputs);
+          stepListEl.appendChild(item);
+        });
+      }
+
+      function syncButtons(label, primary) {
+        startPauseBtn.textContent = label;
+        startPauseBtn.className = primary ? "btn-primary" : "btn-secondary";
+        fsStartPauseBtn.textContent = label;
+        fsStartPauseBtn.className = primary ? "btn-primary" : "btn-secondary";
+      }
+
+      function beginLoopInterval() {
+        clearInterval(state.timerId);
+        state.timerId = setInterval(() => syncTimerWithClock(true), 100);
+      }
+
+      function startFromStep(stepIndex) {
+        const step = state.steps[stepIndex];
+        if (!step) return;
+        state.currentStepIndex = stepIndex;
+        state.stepTotalSec = getStepSeconds(step);
+        state.remainingSec = state.stepTotalSec;
+        state.stepEndTimeMs = Date.now() + state.remainingSec * 1000;
+        state.lastCountdownSecPlayed = null;
+        state.isRunning = true;
+        state.hasStarted = true;
+        syncButtons("一時停止", false);
+        requestWakeLock();
+        beep(880, 0.15, 1);
+        vibrate([150]);
+        speak(step.name + "、スタート");
+        beginLoopInterval();
+        updateDisplay();
+      }
+
+      function resetTimer() {
+        clearInterval(state.timerId);
+        state.timerId = null;
+        state.isRunning = false;
+        state.hasStarted = false;
+        state.stepEndTimeMs = null;
+        state.lastCountdownSecPlayed = null;
+        state.currentSet = 1;
+        state.currentStepIndex = 0;
+        const first = state.steps[0];
+        state.stepTotalSec = getStepSeconds(first);
+        state.remainingSec = state.stepTotalSec;
+        syncButtons("スタート", true);
+        releaseWakeLock();
+        updateDisplay();
+      }
+
+      function finishAllSets() {
+        clearInterval(state.timerId);
+        state.timerId = null;
+        state.isRunning = false;
+        state.stepEndTimeMs = null;
+        state.remainingSec = 0;
+        syncButtons("スタート", true);
+        subTitleDisplay.textContent = "お疲れさまでした！";
+        fsSubTitle.textContent = "お疲れさまでした！";
+        progressFill.style.width = "100%";
+        fsProgressFill.style.width = "100%";
+        beep(1046, 0.25, 3);
+        vibrate([300, 150, 300, 150, 500]);
+        speak("すべてのセットが終了しました。お疲れさまでした。");
+        if (document.visibilityState !== "visible") {
+          sendPopupNotification(getCurrentPresetTitle(), "すべてのセットが終了しました！");
+        }
+        releaseWakeLock();
+      }
+
+      function syncTimerWithClock(notifyOnStepChange) {
+        if (!state.isRunning || !state.stepEndTimeMs) return;
+
+        const now = Date.now();
+        let stepsAdvanced = 0;
+        let lastAnnouncedStep = null;
+
+        while (state.isRunning && now >= state.stepEndTimeMs) {
+          if (state.currentStepIndex < state.steps.length - 1) {
+            state.currentStepIndex++;
+          } else if (state.infiniteLoop || state.currentSet < state.totalSets) {
+            state.currentSet++;
+            state.currentStepIndex = 0;
+          } else {
+            finishAllSets();
+            return;
+          }
+
+          const step = state.steps[state.currentStepIndex];
+          state.stepTotalSec = getStepSeconds(step);
+          state.stepEndTimeMs += state.stepTotalSec * 1000;
+          state.lastCountdownSecPlayed = null;
+          stepsAdvanced++;
+          lastAnnouncedStep = step;
+        }
+
+        state.remainingSec = Math.max(0, (state.stepEndTimeMs - now) / 1000);
+
+        if (stepsAdvanced > 0 && notifyOnStepChange && lastAnnouncedStep) {
+          beep(880, 0.15, 2);
+          vibrate([200, 100, 200]);
+          speak(lastAnnouncedStep.name + "、スタート");
+          if (document.visibilityState !== "visible") {
+            sendPopupNotification(
+              getCurrentPresetTitle(),
+              "セット " + state.currentSet + "：" + lastAnnouncedStep.name + " が始まりました"
+            );
+          }
+        }
+
+        const curSec = Math.ceil(state.remainingSec);
+        if (
+          state.countdownSec > 0 &&
+          curSec <= state.countdownSec &&
+          curSec >= 1 &&
+          curSec !== state.lastCountdownSecPlayed
+        ) {
+          state.lastCountdownSecPlayed = curSec;
+          if (document.visibilityState === "visible") {
+            beep(660, 0.08, 1);
+          }
+        }
+
+        updateDisplay();
+      }
+
+      function toggleStartPause() {
+        if (state.isRunning) {
+          syncTimerWithClock(false);
+          clearInterval(state.timerId);
+          state.timerId = null;
+          state.isRunning = false;
+          state.stepEndTimeMs = null;
+          syncButtons("再開", true);
+          releaseWakeLock();
+          updateDisplay();
+        } else {
+          if (state.remainingSec <= 0) resetTimer();
+          const firstStep = state.steps[state.currentStepIndex];
+          if (!state.hasStarted && state.currentSet === 1 && state.currentStepIndex === 0) {
+            beep(880, 0.15, 1);
+            vibrate([150]);
+            speak(firstStep.name + "、スタート");
+          }
+          state.isRunning = true;
+          state.hasStarted = true;
+          state.stepEndTimeMs = Date.now() + state.remainingSec * 1000;
+          state.lastCountdownSecPlayed = null;
+          syncButtons("一時停止", false);
+          requestWakeLock();
+          beginLoopInterval();
+          updateDisplay();
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && state.isRunning) {
+          requestWakeLock();
+          syncTimerWithClock(true);
+        }
+      });
+
+      startPauseBtn.addEventListener("click", toggleStartPause);
+      fsStartPauseBtn.addEventListener("click", toggleStartPause);
+      resetBtn.addEventListener("click", resetTimer);
+      fsResetBtn.addEventListener("click", () => {
+        resetTimer();
+        closeFullscreen();
+      });
+
+      function updateTotalSets(val) {
+        state.totalSets = Math.min(99, Math.max(1, parseInt(val, 10) || 1));
+        totalSetsInput.value = state.totalSets;
+        updateDisplay();
+      }
+      totalSetsInput.addEventListener("change", (e) => updateTotalSets(e.target.value));
+      incSetsBtn.addEventListener("click", () => updateTotalSets(state.totalSets + 1));
+      decSetsBtn.addEventListener("click", () => updateTotalSets(state.totalSets - 1));
+      infiniteLoopToggle.addEventListener("change", (e) => {
+        state.infiniteLoop = e.target.checked;
+        totalSetsInput.disabled = state.infiniteLoop;
+        decSetsBtn.disabled = state.infiniteLoop;
+        incSetsBtn.disabled = state.infiniteLoop;
+        updateDisplay();
+      });
+
+      document.getElementById("addStepBtn").addEventListener("click", () => {
+        state.steps.push({ name: "新しい種目", min: 0, sec: 30 });
+        renderSteps();
+        updateDisplay();
+      });
+
+      applyTheme(state.theme);
+      renderPresetList();
+      renderSteps();
+      resetTimer();
+    })();
+  </script>
+</body>
+</html>
