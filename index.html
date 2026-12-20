@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#10b981">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>プログラムタイマー</title>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"プログラムタイマー","short_name":"タイマー","start_url":".","display":"standalone","background_color":"#0f172a","theme_color":"#10b981"}'>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --card-sub: #f9fafb;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #10b981;
+      --accent-text: #ffffff;
+      --rest: #3b82f6;
+      --danger: #ef4444;
+      --border: #e5e7eb;
+      --btn-sec: #e5e7eb;
+      --btn-sec-text: #111827;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-sub: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-text: #052e16;
+      --rest: #60a5fa;
+      --danger: #ef4444;
+      --border: #334155;
+      --btn-sec: #334155;
+      --btn-sec-text: #f8fafc;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      [data-theme="system"] {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --card-sub: #0f172a;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #10b981;
+        --accent-text: #052e16;
+        --rest: #60a5fa;
+        --danger: #ef4444;
+        --border: #334155;
+        --btn-sec: #334155;
+        --btn-sec-text: #f8fafc;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    body.is-fullscreen,
+    body.drawer-open {
+      overflow: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 2px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    header h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background-color: var(--card);
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .timer-display {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .main-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      min-height: 1.5rem;
+    }
+
+    .sub-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-height: 1.8rem;
+    }
+
+    .sub-title.is-rest { color: var(--rest); }
+
+    .time-text {
+      font-size: 4.5rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      margin: 6px 0;
+    }
+
+    .meta-info {
+      font-size: 0.95rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: var(--btn-sec);
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    .progress-fill.is-rest { background: var(--rest); }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .btn-primary { background-color: var(--accent); color: var(--accent-text); }
+    .btn-secondary { background-color: var(--btn-sec); color: var(--btn-sec-text); }
+    .btn-danger { background-color: var(--danger); color: #ffffff; }
+    .btn-small { padding: 8px 12px; font-size: 0.85rem; border-radius: 10px; }
+
+    .btn-fullscreen-enter {
+      width: 100%;
+      margin-top: 4px;
+      background: var(--card-sub);
+      color: var(--text);
+      border: 1px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+    }
+
+    .btn-fullscreen-enter.visible { display: flex; }
+
+    .fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      z-index: 900;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      gap: 14px;
+    }
+
+    .fullscreen-overlay.open { display: flex; }
+
+    .fs-exit-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      z-index: 910;
+    }
+
+    .fs-content {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .fs-main-title { font-size: clamp(1.2rem, 3.5vw, 2rem); font-weight: 800; color: var(--muted); }
+    .fs-sub-title { font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 800; color: var(--accent); }
+    .fs-sub-title.is-rest { color: var(--rest); }
+
+    .fs-time-text {
+      font-size: clamp(5rem, 24vw, 13rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .fs-meta {
+      font-size: clamp(1.1rem, 3.5vw, 1.8rem);
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      gap: 24px;
+    }
+
+    .fs-progress-bar {
+      width: 100%;
+      max-width: 680px;
+      height: 16px;
+      background: var(--btn-sec);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .fs-controls {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+      max-width: 420px;
+      margin-top: 12px;
+    }
+
+    .fs-controls button { flex: 1; padding: 18px 20px; font-size: 1.15rem; }
+
+    @media (orientation: landscape) {
+      .fullscreen-overlay { padding: 16px 32px; }
+      .fs-content { gap: 8px; }
+      .fs-main-title { font-size: clamp(1rem, 3vh, 1.6rem); }
+      .fs-sub-title { font-size: clamp(1.6rem, 4.5vh, 2.8rem); }
+      .fs-time-text { font-size: clamp(4.5rem, 36vh, 13rem); }
+      .fs-meta { font-size: clamp(1rem, 3.5vh, 1.4rem); }
+      .fs-progress-bar { height: 12px; max-width: 80vw; }
+      .fs-controls { margin-top: 4px; }
+      .fs-controls button { padding: 12px 18px; font-size: 1rem; }
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 950;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: min(86vw, 360px);
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+      z-index: 960;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-header h2 { font-size: 1.1rem; font-weight: 800; }
+
+    .drawer-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .preset-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .preset-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+    }
+    .preset-item.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+    .preset-checkbox { width: 18px; height: 18px; accent-color: var(--danger); flex-shrink: 0; display: none; }
+    body.delete-select-mode .preset-checkbox { display: block; }
+
+    .preset-item-info { min-width: 0; flex: 1; }
+    .preset-item-name { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preset-item-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .delete-bar { display: none; gap: 8px; }
+    body.delete-select-mode .delete-bar { display: flex; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .section-title { font-size: 0.88rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    input[type="text"], input[type="number"] {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      min-width: 0;
+    }
+    input[type="range"] { flex: 1; accent-color: var(--accent); }
+    input:disabled { opacity: 0.45; }
+
+    .sets-setting {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .number-input-group { display: flex; align-items: center; gap: 6px; }
+    .number-input-group input { width: 56px; text-align: center; font-weight: 700; padding: 7px 4px; }
+
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; gap: 8px; }
+    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+
+    .step-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-item {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .step-item.active-step { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
+    .step-name-input { flex: 1; background: var(--card); }
+
+    .time-inputs { display: flex; align-items: center; gap: 5px; font-size: 0.88rem; color: var(--muted); }
+    .time-inputs input { width: 50px; text-align: center; background: var(--card); padding: 6px 4px; color: var(--text); }
+
+    .btn-add {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--btn-sec);
+      color: var(--btn-sec-text);
+      border: 1px dashed var(--muted);
+    }
+
+    .theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .theme-btn {
+      background: var(--card-sub);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 6px;
+      font-size: 0.82rem;
+      border-radius: 10px;
+    }
+    .theme-btn.selected { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .hint-text { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+  </style>
+</head>
+<body data-theme="system">
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <button type="button" id="openDrawerBtn" class="icon-btn" aria-label="プリセット一覧">☰</button>
+        <h1>プログラムタイマー</h1>
+      </div>
+      <button type="button" id="openSettingsBtn" class="icon-btn" aria-label="設定">⚙</button>
+    </header>
+
+    <div class="card timer-display">
+      <div id="mainTitleDisplay" class="main-title">新規プリセット</div>
+      <div id="subTitleDisplay" class="sub-title">準備OK</div>
+      <div id="timeDisplay" class="time-text">00:00</div>
+      <div class="meta-info">
+        <span id="setCounterDisplay">セット: 1 / 3</span>
+        <span id="stepCounterDisplay">種目: 1 / 2</span>
+      </div>
+      <div class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="startPauseBtn" class="btn-primary">スタート</button>
+        <button type="button" id="resetBtn" class="btn-secondary">リセット</button>
+      </div>
+
+      <button type="button" id="enterFullscreenBtn" class="btn-fullscreen-enter">⛶ 全画面表示</button>
+    </div>
+
+    <div class="card">
+      <div class="sets-setting">
+        <div class="row-between">
+          <strong>繰り返しセット数</strong>
+          <div class="number-input-group">
+            <button type="button" class="btn-secondary btn-small" id="decSets">-</button>
+            <input type="number" id="totalSetsInput" min="1" max="99" value="3">
+            <button type="button" class="btn-secondary btn-small" id="incSets">+</button>
+          </div>
+        </div>
+        <label class="toggle-row">
+          <span>止めるまでループ（∞）</span>
+          <input type="checkbox" id="infiniteLoopToggle">
+        </label>
+      </div>
+
+      <div id="stepList" class="step-list"></div>
+      <button type="button" id="addStepBtn" class="btn-add">＋ 種目・休憩を追加</button>
+    </div>
+  </div>
+
+  <!-- プリセット Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="presetDrawer" class="drawer" aria-label="プリセット一覧">
+    <div class="drawer-header">
+      <h2>プリセット一覧</h2>
+      <button type="button" id="closeDrawerBtn" class="btn-secondary btn-small">閉じる</button>
+    </div>
+
+    <div class="drawer-toolbar">
+      <button type="button" id="newPresetDraftBtn" class="btn-secondary btn-small">＋ 新規作成</button>
+      <button type="button" id="toggleDeleteSelectBtn" class="btn-secondary btn-small">削除選択</button>
+    </div>
+
+    <div id="deleteBar" class="delete-bar">
+      <button type="button" id="confirmDeleteBtn" class="btn-danger btn-small" style="flex:1;">選択を削除</button>
+      <button type="button" id="cancelDeleteBtn" class="btn-secondary btn-small">キャンセル</button>
+    </div>
+
+    <div id="presetList" class="preset-list"></div>
+
+    <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 8px;">
+      <div class="section-title">現在の内容を保存</div>
+      <input type="text" id="presetNameInput" placeholder="プリセット名（例：上半身の日）">
+      <div class="row">
+        <button type="button" id="saveNewPresetBtn" class="btn-primary btn-small" style="flex:1;">新規保存</button>
+        <button type="button" id="updatePresetBtn" class="btn-secondary btn-small" style="flex:1;">上書き</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="row-between">
+        <h2>設定</h2>
+        <button type="button" id="closeSettingsBtn" class="btn-secondary btn-small">閉じる</button>
+      </div>
+
+      <div>
+        <div class="section-title">テーマ</div>
+        <div class="theme-options">
+          <button type="button" class="theme-btn" data-theme-value="system">スマホに合わせる</button>
+          <button type="button" class="theme-btn" data-theme-value="light">ライト</button>
+          <button type="button" class="theme-btn" data-theme-value="dark">ダーク</button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="section-title">通知・サウンド</div>
+        <label class="toggle-row">
+          <span>電子音（全体）</span>
+          <input type="checkbox" id="soundToggle" checked>
+        </label>
+        <div class="row" style="gap:10px;">
+          <span style="font-size:0.9rem; white-space:nowrap;">電子音ゲイン</span>
+          <input type="range" id="beepVolumeSlider" min="0" max="100" value="70">
+          <span id="beepVolumeValue" style="font-size:0.85rem; width:38px; text-align:right;">70%</span>
+        </div>
+        <div class="toggle-row">
+          <span>カウントダウン音</span>
+          <div class="number-input-group">
+            <span>残り</span>
+            <input type="number" id="countdownSecInput" min="0" max="60" value="3">
+            <span>秒から</span>
+          </div>
+        </div>
+        <label class="toggle-row">
+          <span>音声案内（読み上げ）</span>
+          <input type="checkbox" id="voiceToggle" checked>
+        </label>
+        <div class="row" style="gap:10px;">
+          <span style="font-size:0.9rem; white-space:nowrap;">音声案内
